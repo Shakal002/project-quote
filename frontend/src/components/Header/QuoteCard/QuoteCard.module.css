@@ -1,0 +1,72 @@
+.card {
+  background: var(--surface);
+  padding: 1.2rem;
+  border-radius: 10px;
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  border-left: 4px solid var(--gold);
+}
+
+.photo {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--gold);
+  flex-shrink: 0;
+}
+
+.photoPlaceholder {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.content {
+  flex: 1;
+}
+
+.text {
+  font-style: italic;
+  margin-bottom: 0.5rem;
+}
+
+.author {
+  font-weight: bold;
+  color: var(--gold);
+}
+
+.category {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.favBtn, .delBtn {
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  cursor: pointer;
+  color: var(--muted);
+  transition: color 0.3s;
+}
+
+.favBtn.favActive {
+  color: var(--gold);
+}
+
+.delBtn:hover {
+  color: #ff5252;
+}

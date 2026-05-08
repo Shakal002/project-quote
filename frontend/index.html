@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Цитатник — политики и учёные</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #121212;
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #000;
+      color: #fff;
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #333;
+    }
+    header h1 { font-size: 1.6rem; font-style: italic; }
+    nav { display: flex; gap: 1.5rem; }
+    nav a {
+      color: #ccc; text-decoration: none; cursor: pointer;
+      font-weight: 500; transition: color 0.3s;
+    }
+    nav a:hover { color: #ffd700; }
+
+    .container {
+      max-width: 960px; margin: 2rem auto; padding: 0 1rem; flex: 1;
+    }
+    .page { display: none; }
+    .page.active { display: block; }
+
+    form {
+      background: #1e1e1e; padding: 2rem; border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5); max-width: 420px; margin: 2rem auto;
+    }
+    form h2 { margin-bottom: 1.5rem; text-align: center; color: #ffd700; }
+    .form-group { margin-bottom: 1.2rem; }
+    label { display: block; margin-bottom: 0.3rem; font-weight: 600; color: #bbb; }
+    input, select, textarea {
+      width: 100%; padding: 0.7rem; border: 1px solid #444;
+      border-radius: 8px; font-size: 1rem; background: #2a2a2a; color: #fff;
+    }
+    button {
+      background: #333; color: #ffd700; border: 1px solid #ffd700;
+      padding: 0.8rem 1.5rem; border-radius: 8px; font-size: 1rem;
+      cursor: pointer; transition: all 0.3s; font-weight: 600;
+    }
+    button:hover { background: #ffd700; color: #000; }
+    .error { color: #ff5252; font-size: 0.85rem; display: none; margin-top: 0.2rem; }
+
+    .tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .tab-btn {
+      background: #2a2a2a; color: #aaa; padding: 0.5rem 1.2rem;
+      border: 1px solid #444; border-radius: 20px; cursor: pointer; font-weight: 500;
+    }
+    .tab-btn.active { background: #ffd700; color: #000; border-color: #ffd700; }
+
+    .quote-list { list-style: none; display: flex; flex-direction: column; gap: 1.2rem; }
+    .quote-item {
+      background: #1e1e1e; padding: 1.2rem; border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      display: flex; justify-content: space-between; align-items: flex-start;
+      border-left: 4px solid #ffd700;
+      gap: 1rem;
+    }
+    .quote-content { flex: 1; }
+    .quote-text { font-style: italic; margin-bottom: 0.5rem; font-size: 1.05rem; }
+    .quote-author { font-weight: bold; color: #ffd700; }
+    .quote-source { font-size: 0.9rem; color: #888; margin-top: 0.2rem; }
+    .quote-category { font-size: 0.8rem; color: #aaa; margin-top: 0.3rem; }
+    .author-photo {
+      width: 60px; height: 60px; border-radius: 50%; object-fit: cover;
+      border: 2px solid #ffd700; flex-shrink: 0;
+    }
+    .quote-actions { display: flex; gap: 0.5rem; align-items: center; flex-shrink: 0; }
+    .fav-btn, .delete-btn {
+      background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #aaa;
+    }
+    .fav-btn.active { color: #ffd700; }
+    .delete-btn:hover { color: #ff5252; }
+
+    .profile-info {
+      background: #1e1e1e; padding: 2rem; border-radius: 12px; color: #ccc;
+    }
+    .profile-info h3 { color: #ffd700; margin-bottom: 1rem; }
+
+    @media (max-width: 600px) {
+      header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+      nav { gap: 1rem; flex-wrap: wrap; }
+      .tabs { gap: 0.3rem; }
+      .quote-item { flex-direction: column; }
+      .author-photo { align-self: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>💬 Цитатник</h1>
+    <nav id="main-nav">
+      <a data-page="quotes">Цитаты</a>
+      <a data-page="profile">Профиль</a>
+      <a data-page="logout" id="logout-btn" style="display:none;">Выйти</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <!-- Страница авторизации -->
+    <div id="login-page" class="page active">
+      <form id="login-form">
+        <h2>Вход в Цитатник</h2>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="login-email" required>
+          <span class="error" id="login-email-error">Введите корректный email</span>
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" id="login-password" required minlength="4">
+          <span class="error" id="login-password-error">Минимум 4 символа</span>
+        </div>
+        <button type="submit">Войти</button>
+        <p style="margin-top:1rem; color:#aaa;">Нет аккаунта? <a id="show-register-link" style="color:#ffd700;">Зарегистрироваться</a></p>
+      </form>
+    </div>
+
+    <!-- Страница регистрации -->
+    <div id="register-page" class="page">
+      <form id="register-form">
+        <h2>Регистрация</h2>
+        <div class="form-group">
+          <label>Имя</label>
+          <input type="text" id="reg-name" required>
+          <span class="error" id="reg-name-error">Имя обязательно</span>
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="reg-email" required>
+          <span class="error" id="reg-email-error">Некорректный email</span>
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" id="reg-password" required minlength="4">
+          <span class="error" id="reg-password-error">Минимум 4 символа</span>
+        </div>
+        <button type="submit">Зарегистрироваться</button>
+        <p style="margin-top:1rem; color:#aaa;">Уже есть аккаунт? <a id="show-login-link" style="color:#ffd700;">Войти</a></p>
+      </form>
+    </div>
+
+    <!-- Страница с цитатами -->
+    <div id="quotes-page" class="page">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="all">Все</button>
+        <button class="tab-btn" data-tab="politics">Политики</button>
+        <button class="tab-btn" data-tab="science">Учёные</button>
+        <button class="tab-btn" data-tab="favorites">★ Избранное</button>
+      </div>
+
+      <button id="add-quote-btn" style="margin-bottom:1rem;">+ Добавить цитату</button>
+
+      <!-- Форма добавления -->
+      <div id="add-quote-form" style="display:none; background:#1e1e1e; padding:1.5rem; border-radius:12px; margin-bottom:1rem;">
+        <div class="form-group">
+          <label>Текст цитаты</label>
+          <textarea id="quote-text" rows="3" required></textarea>
+          <span class="error" id="quote-text-error">Введите текст цитаты</span>
+        </div>
+        <div class="form-group">
+          <label>Автор</label>
+          <input type="text" id="quote-author" required>
+          <span class="error" id="quote-author-error">Укажите автора</span>
+        </div>
+        <div class="form-group">
+          <label>Ссылка на фото (необязательно)</label>
+          <input type="text" id="quote-photo" placeholder="https://...">
+        </div>
+        <div class="form-group">
+          <label>Категория</label>
+          <select id="quote-category">
+            <option value="politics">Политики</option>
+            <option value="science">Учёные</option>
+          </select>
+        </div>
+        <button id="save-quote-btn">Сохранить</button>
+        <button id="cancel-quote-btn" style="background:#444; margin-left:1rem;">Отмена</button>
+      </div>
+
+      <ul class="quote-list" id="quotes-container"></ul>
+    </div>
+
+    <!-- Профиль -->
+    <div id="profile-page" class="page">
+      <div class="profile-info">
+        <h3>Ваш профиль</h3>
+        <p><strong>Имя:</strong> <span id="profile-name"></span></p>
+        <p><strong>Email:</strong> <span id="profile-email"></span></p>
+        <p><strong>Сохранено цитат:</strong> <span id="profile-quote-count">0</span></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Предустановленные цитаты с реальными фото (URL-адреса из открытых источников)
+    const presetQuotes = [
+      {
+        text: "Успех — это способность идти от поражения к поражению, не теряя энтузиазма.",
+        author: "Уинстон Черчилль",
+        category: "politics",
+        photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Sir_Winston_Churchill_-_19086236948.jpg/440px-Sir_Winston_Churchill_-_19086236948.jpg",
+        favorite: false
+      },
+      {
+        text: "Образование — это то, что остаётся после того, как забываешь всё выученное в школе.",
+        author: "Альберт Эйнштейн",
+        category: "science",
+        photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d3/Albert_Einstein_Head.jpg/440px-Albert_Einstein_Head.jpg",
+        favorite: false
+      },
+      {
+        text: "Всё кажется невозможным, пока это не сделано.",
+        author: "Нельсон Мандела",
+        category: "politics",
+        photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/Nelson_Mandela_1994.jpg/440px-Nelson_Mandela_1994.jpg",
+        favorite: false
+      },
+      {
+        text: "Ничто в жизни не надо бояться, надо только понять.",
+        author: "Мария Кюри",
+        category: "science",
+        photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/Marie_Curie_c._1920s.jpg/440px-Marie_Curie_c._1920s.jpg",
+        favorite: false
+      },
+      {
+        text: "У меня есть мечта...",
+        author: "Мартин Лютер Кинг",
+        category: "politics",
+        photo: "https://upload.wikimedia.org/wikipedia/commons/thumb/0/05/Martin_Luther_King%2C_Jr..jpg/440px-Martin_Luther_King%2C_Jr..jpg",
+        favorite: false
+      }
+    ];
+
+    // Состояние приложения
+    const state = {
+      currentUser: null,
+      quotes: [...presetQuotes], // начинаем с предустановленных цитат
+      activeTab: 'all'
+    };
+
+    // DOM элементы
+    const pages = {
+      login: document.getElementById('login-page'),
+      register: document.getElementById('register-page'),
+      quotes: document.getElementById('quotes-page'),
+      profile: document.getElementById('profile-page')
+    };
+
+    const navLinks = document.querySelectorAll('#main-nav a[data-page]');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    // Навигация
+    function showPage(pageId) {
+      Object.values(pages).forEach(p => p.classList.remove('active'));
+      if (pages[pageId]) pages[pageId].classList.add('active');
+      if (!state.currentUser && pageId !== 'login' && pageId !== 'register') {
+        pages.login.classList.add('active');
+      }
+      updateNavVisibility();
+    }
+
+    function updateNavVisibility() {
+      logoutBtn.style.display = state.currentUser ? 'inline' : 'none';
+    }
+
+    navLinks.forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const page = link.getAttribute('data-page');
+        if (page === 'logout') {
+          state.currentUser = null;
+          showPage('login');
+        } else {
+          showPage(page);
+        }
+      });
+    });
+
+    document.getElementById('show-register-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      showPage('register');
+    });
+    document.getElementById('show-login-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      showPage('login');
+    });
+
+    // Валидация email
+    function validateEmail(email) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email); }
+
+    // Авторизация
+    document.getElementById('login-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      let valid = true;
+      document.getElementById('login-email-error').style.display = 'none';
+      document.getElementById('login-password-error').style.display = 'none';
+      if (!validateEmail(email)) {
+        document.getElementById('login-email-error').style.display = 'block';
+        valid = false;
+      }
+      if (password.length < 4) {
+        document.getElementById('login-password-error').style.display = 'block';
+        valid = false;
+      }
+      if (valid) {
+        state.currentUser = { name: 'Ценитель цитат', email: email };
+        document.getElementById('profile-name').textContent = state.currentUser.name;
+        document.getElementById('profile-email').textContent = state.currentUser.email;
+        updateProfileStats();
+        showPage('quotes');
+        renderQuotes();
+      }
+    });
+
+    // Регистрация
+    document.getElementById('register-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      let valid = true;
+      document.getElementById('reg-name-error').style.display = 'none';
+      document.getElementById('reg-email-error').style.display = 'none';
+      document.getElementById('reg-password-error').style.display = 'none';
+      if (name === '') {
+        document.getElementById('reg-name-error').style.display = 'block';
+        valid = false;
+      }
+      if (!validateEmail(email)) {
+        document.getElementById('reg-email-error').style.display = 'block';
+        valid = false;
+      }
+      if (password.length < 4) {
+        document.getElementById('reg-password-error').style.display = 'block';
+        valid = false;
+      }
+      if (valid) {
+        state.currentUser = { name: name, email: email };
+        document.getElementById('profile-name').textContent = name;
+        document.getElementById('profile-email').textContent = email;
+        updateProfileStats();
+        showPage('quotes');
+        renderQuotes();
+      }
+    });
+
+    // Управление цитатами
+    const quotesContainer = document.getElementById('quotes-container');
+    const addQuoteBtn = document.getElementById('add-quote-btn');
+    const addQuoteForm = document.getElementById('add-quote-form');
+    const saveQuoteBtn = document.getElementById('save-quote-btn');
+    const cancelQuoteBtn = document.getElementById('cancel-quote-btn');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+
+    addQuoteBtn.addEventListener('click', () => { addQuoteForm.style.display = 'block'; });
+    cancelQuoteBtn.addEventListener('click', () => {
+      addQuoteForm.style.display = 'none';
+      document.getElementById('quote-text').value = '';
+      document.getElementById('quote-author').value = '';
+      document.getElementById('quote-photo').value = '';
+    });
+
+    saveQuoteBtn.addEventListener('click', () => {
+      const text = document.getElementById('quote-text').value.trim();
+      const author = document.getElementById('quote-author').value.trim();
+      const photo = document.getElementById('quote-photo').value.trim();
+      const category = document.getElementById('quote-category').value;
+
+      document.getElementById('quote-text-error').style.display = 'none';
+      document.getElementById('quote-author-error').style.display = 'none';
+
+      let valid = true;
+      if (!text) { document.getElementById('quote-text-error').style.display = 'block'; valid = false; }
+      if (!author) { document.getElementById('quote-author-error').style.display = 'block'; valid = false; }
+
+      if (valid) {
+        state.quotes.push({
+          text, author, category,
+          photo: photo || null,
+          favorite: false
+        });
+        document.getElementById('quote-text').value = '';
+        document.getElementById('quote-author').value = '';
+        document.getElementById('quote-photo').value = '';
+        addQuoteForm.style.display = 'none';
+        updateProfileStats();
+        renderQuotes();
+      }
+    });
+
+    // Переключение вкладок
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.activeTab = btn.getAttribute('data-tab');
+        renderQuotes();
+      });
+    });
+
+    function renderQuotes() {
+      if (!quotesContainer) return;
+      const activeTab = state.activeTab;
+      let filtered = state.quotes;
+
+      if (activeTab === 'favorites') {
+        filtered = state.quotes.filter(q => q.favorite);
+      } else if (activeTab !== 'all') {
+        filtered = state.quotes.filter(q => q.category === activeTab);
+      }
+
+      quotesContainer.innerHTML = '';
+      filtered.forEach((quote, index) => {
+        const realIndex = state.quotes.indexOf(quote);
+        const li = document.createElement('li');
+        li.className = 'quote-item';
+
+        // Фото автора: используем URL или заглушку
+        const imgHTML = quote.photo
+          ? `<img src="${quote.photo}" alt="${quote.author}" class="author-photo">`
+          : `<div class="author-photo" style="background:#333; display:flex; align-items:center; justify-content:center; color:#aaa;">?</div>`;
+
+        li.innerHTML = `
+          ${imgHTML}
+          <div class="quote-content">
+            <p class="quote-text">«${quote.text}»</p>
+            <p class="quote-author">— ${quote.author}</p>
+            <span class="quote-category">${getCategoryName(quote.category)}</span>
+          </div>
+          <div class="quote-actions">
+            <button class="fav-btn ${quote.favorite ? 'active' : ''}" data-index="${realIndex}">★</button>
+            <button class="delete-btn" data-index="${realIndex}">✕</button>
+          </div>
+        `;
+        quotesContainer.appendChild(li);
+      });
+
+      // Обработчики избранного и удаления
+      document.querySelectorAll('.fav-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = e.target.getAttribute('data-index');
+          state.quotes[idx].favorite = !state.quotes[idx].favorite;
+          renderQuotes();
+        });
+      });
+      document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = e.target.getAttribute('data-index');
+          state.quotes.splice(idx, 1);
+          updateProfileStats();
+          renderQuotes();
+        });
+      });
+    }
+
+    function getCategoryName(cat) {
+      switch(cat) {
+        case 'politics': return 'Политик';
+        case 'science': return 'Учёный';
+        default: return cat;
+      }
+    }
+
+    function updateProfileStats() {
+      document.getElementById('profile-quote-count').textContent = state.quotes.length;
+    }
+
+    // Инициализация
+    showPage('login');
+  </script>
+</body>
+</html>
